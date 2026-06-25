@@ -39,7 +39,7 @@ docker compose up --build
 
 Use **Chat audit** for security questions; paste or load logs under **System log** and click **Analyze**.
 
-TODO: add screenshot/demo of chat + threat score dashboard.
+![SecOps dashboard — chat audit, log analysis, threat score](docs/images/dashboard.png)
 
 ## Documentation
 

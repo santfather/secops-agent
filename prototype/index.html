@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OTF SecOps Agent</title>
+  <link rel="icon" href="/shared/favicons/secops.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/ui-base.css">
+  <link rel="stylesheet" href="/shared/themes/terminal-noir.css">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body class="otf-theme theme-terminal-noir">
+  <header class="app-header">
+    <h1>OTF SecOps Agent</h1>
+    <span class="badge" id="apiBadge">v0.1</span>
+  </header>
+  <div class="privacy-banner" id="privacyBanner">🔒 Local-first — data never leaves your device</div>
+  <div class="layout">
+    <aside class="sidebar">
+      <nav>
+        <a href="#" class="active" data-panel="dashboard">Dashboard</a>
+        <a href="#" data-panel="help">Help</a>
+      </nav>
+      <div class="card" style="margin-top:1rem">
+        <h3>User level</h3>
+        <select id="userLevel">
+          <option value="beginner">Beginner</option>
+          <option value="journalist">Journalist</option>
+          <option value="technical">Technical</option>
+        </select>
+      </div>
+      <div class="card" style="margin-top:1rem">
+        <h3>LLM</h3>
+        <div id="ollamaStatus" class="tag tag-warning">checking…</div>
+      </div>
+    </aside>
+    <main class="main">
+      <section id="panel-dashboard" class="panel active">
+      <div class="grid-3" style="margin-bottom:1rem">
+        <div class="card">
+          <div class="stat-label">Threat Score</div>
+          <div class="stat-value" id="threatScore">—</div>
+          <span class="tag tag-info" id="threatLevel">—</span>
+        </div>
+        <div class="card">
+          <div class="stat-label">IOC matches</div>
+          <div class="stat-value" id="iocCount">—</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Anomalies</div>
+          <div class="stat-value" id="anomalyCount">—</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>Chat audit</h2>
+          <div class="chat-messages" id="chatMessages">
+            <div class="chat-bubble agent">Hi! Local SecOps assistant. Ask about encryption, Signal, VPN, or log analysis.</div>
+          </div>
+          <div class="chat-input-row">
+            <input type="text" id="chatInput" placeholder="How do I encrypt my disk?">
+            <button class="btn btn-primary" id="sendChat">Send</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>System log</h2>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem">
+            Analyze logs for IOCs and anomalies. **Sample** loads a demo log; **System log** fetches a local unified log;
+            **Analyze** produces threat score, IOC count, and the anomaly table below.
+          </p>
+          <textarea id="logText" class="input" style="min-height:200px;font-family:var(--mono);font-size:0.75rem"></textarea>
+          <div style="display:flex;gap:0.5rem;margin-top:0.75rem;flex-wrap:wrap">
+            <button class="btn" id="loadSample">Sample</button>
+            <button class="btn" id="loadSystem">System log</button>
+            <button class="btn btn-primary" id="analyzeLogs">Analyze</button>
+          </div>
+          <div id="summary" style="margin-top:1rem;font-size:0.9rem;color:var(--text-muted)"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:1rem">
+        <h2>Anomalies</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Severity</th><th>Description</th><th>Evidence</th></tr></thead>
+            <tbody id="anomalyTable"><tr><td colspan="4" style="color:var(--text-muted)">Run analysis to see results</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      </section>
+
+      <section id="panel-help" class="panel" style="display:none">
+        <div class="card">
+          <h2>OTF SecOps Agent — overview</h2>
+          <p>Local AI security assistant for activists and journalists.
+          Chat audit answers questions about encryption, messengers, VPN, and spyware.
+          The **System log** panel analyzes logs for threats — without sending data to the cloud.</p>
+          <h3 style="margin-top:1.25rem">How to use</h3>
+          <ol style="line-height:1.7;font-size:0.95rem">
+            <li><strong>Chat audit</strong> — ask a question (FileVault, Signal, VPN, MVT). Pick user level in the sidebar.</li>
+            <li><strong>System log</strong> — paste a log or click **System log**, then **Analyze**.</li>
+            <li>Review **Threat Score** and the anomaly table for IOCs and severity.</li>
+          </ol>
+          <p style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted)">
+            Requires Ollama (<code>ollama serve</code>). If you see [rules], Ollama is offline and rule-based replies are used.
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script>
+    const level = () => document.getElementById('userLevel').value;
+
+    async function checkHealth() {
+      try {
+        const r = await fetch('/api/health');
+        const d = await r.json();
+        const el = document.getElementById('ollamaStatus');
+        el.textContent = d.ollama ? 'Ollama: online' : 'Ollama: offline (rules)';
+        el.className = 'tag ' + (d.ollama ? 'tag-success' : 'tag-warning');
+        document.getElementById('apiBadge').textContent = 'API · ' + d.platform;
+      } catch {
+        document.getElementById('ollamaStatus').textContent = 'API offline';
+      }
+    }
+
+    document.getElementById('sendChat').onclick = async () => {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const msgs = document.getElementById('chatMessages');
+      msgs.innerHTML += `<div class="chat-bubble user">${text}</div>`;
+      input.value = '';
+      try {
+        const r = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, level: level() })
+        });
+        const d = await r.json();
+        msgs.innerHTML += `<div class="chat-bubble agent">${d.reply}<br><small style="color:var(--text-muted)">[${d.provider}]</small></div>`;
+      } catch (e) {
+        msgs.innerHTML += `<div class="chat-bubble agent">API error. Start ./run.sh</div>`;
+      }
+      msgs.scrollTop = msgs.scrollHeight;
+    };
+
+    document.getElementById('chatInput').onkeydown = e => { if (e.key === 'Enter') document.getElementById('sendChat').click(); };
+
+    async function loadSample() {
+      const r = await fetch('/api/logs/sample');
+      const d = await r.json();
+      document.getElementById('logText').value = d.text;
+    }
+
+    document.getElementById('loadSample').onclick = loadSample;
+    document.getElementById('loadSystem').onclick = async () => {
+      document.getElementById('logText').placeholder = 'Loading system log…';
+      await analyze('system');
+    };
+
+    async function analyze(source = 'text') {
+      const text = document.getElementById('logText').value;
+      const body = source === 'text' ? { text, source: 'text', level: level() } : { source, level: level() };
+      const r = await fetch('/api/logs/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const d = await r.json();
+      document.getElementById('threatScore').textContent = d.threat_score;
+      document.getElementById('iocCount').textContent = d.ioc_matches;
+      document.getElementById('anomalyCount').textContent = d.anomaly_count;
+      const lvl = document.getElementById('threatLevel');
+      lvl.textContent = d.level;
+      lvl.className = 'tag tag-' + (d.level === 'low' ? 'success' : d.level === 'medium' ? 'warning' : 'danger');
+      document.getElementById('summary').innerHTML = `<strong>${d.verdict}</strong><br>${d.summary}<br><small>${d.disclaimer}</small>`;
+      if (d.log_preview && source !== 'text') document.getElementById('logText').value = d.log_preview;
+      const tbody = document.getElementById('anomalyTable');
+      tbody.innerHTML = d.anomalies.length ? d.anomalies.map(a =>
+        `<tr><td>${a.line_number}</td><td><span class="tag tag-${a.severity === 'high' ? 'danger' : 'warning'}">${a.severity}</span></td><td>${a.description}</td><td style="font-family:var(--mono);font-size:0.7rem">${a.evidence}</td></tr>`
+      ).join('') : '<tr><td colspan="4">No anomalies found</td></tr>';
+    }
+
+    document.getElementById('analyzeLogs').onclick = () => analyze('text');
+    document.querySelectorAll('.sidebar nav a').forEach(link => {
+      link.onclick = (e) => {
+        e.preventDefault();
+        document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+        link.classList.add('active');
+        document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
+        document.getElementById(`panel-${link.dataset.panel}`).style.display = 'block';
+      };
+    });
+    checkHealth();
+    loadSample();
+  </script>
+</body>
+</html>

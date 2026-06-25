@@ -1,0 +1,48 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Generated / runtime artifacts
+*.db
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local analysis data (keep playbooks)
+data/analysis/*
+!data/analysis/.gitkeep
+data/cache/*
+!data/cache/.gitkeep
+data/uploads/*
+!data/uploads/.gitkeep
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# OS & editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.cursor/
+.cursorrules
+*.swp
+*~
+
+# IDE / local dev notes
+next_to_do.md
+idea.md
+CLAUDE.md

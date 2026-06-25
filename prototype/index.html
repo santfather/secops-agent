@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OTF SecOps Agent</title>
+  <title>SecOps Agent</title>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -335,7 +335,7 @@
 <body>
   <header class="app-header">
     <div class="app-header-left">
-      <h1>🛡️ OTF SecOps Agent</h1>
+      <h1>🛡️ SecOps Agent</h1>
       <div class="header-badges">
         <span class="badge" id="apiBadge">v0.1</span>
         <span class="tag tag-warning" id="ollamaStatus">Ollama: checking…</span>
@@ -423,7 +423,7 @@
 
       <section id="panel-help" class="panel" style="display:none">
         <div class="card">
-          <h2>OTF SecOps Agent — overview</h2>
+          <h2>SecOps Agent — overview</h2>
           <p>Local AI security assistant for activists and journalists.
           Chat audit answers questions about encryption, messengers, VPN, and spyware.
           The <strong>System log</strong> panel analyzes logs for threats — without sending data to the cloud.</p>
@@ -555,7 +555,7 @@
         thinking.remove();
         const icon = inferChatIcon(d.reply);
         appendChatBubble('agent',
-          `${escapeHtml(d.reply)}<br><small class="muted">[${escapeHtml(d.provider)}]</small>`, icon);
+          `${escapeHtml(d.reply)}<br><small class="muted">[${escapeHtml(d.provider)} · ${escapeHtml(d.confidence)} confidence${d.ai_generated ? ' · AI-generated' : ''}]</small><br><small class="muted">${escapeHtml(d.caution)}</small>`, icon);
       } catch {
         thinking.remove();
         appendChatBubble('agent', 'API error. Start <code>./run.sh</code>', '🔴');
@@ -608,7 +608,7 @@
           d.level === 'low' ? 'success' : d.level === 'medium' ? 'warning' : 'danger'
         );
         document.getElementById('summary').innerHTML =
-          `<strong>${escapeHtml(d.verdict)}</strong><br>${escapeHtml(d.summary)}<br><small class="muted">${escapeHtml(d.disclaimer)}</small>`;
+          `<strong>${escapeHtml(d.verdict)}</strong><br>${escapeHtml(d.summary)}<br><small class="muted">[${escapeHtml(d.provider)} · ${escapeHtml(d.confidence)} confidence${d.ai_generated ? ' · AI-generated' : ''}]</small><br><small class="muted">${escapeHtml(d.caution)}</small><br><small class="muted">${escapeHtml(d.disclaimer)}</small>`;
         if (d.log_preview && source !== 'text') {
           document.getElementById('logText').value = d.log_preview;
         }

@@ -1,9 +1,9 @@
-# Contributing to OTF SecOps Agents
+# Contributing to SecOps Agent
 
 ## Development setup
 
 ```bash
-cd OTF_SecOps_agents
+cd secops-agent
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 export PYTHONPATH=src

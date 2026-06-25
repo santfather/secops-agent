@@ -1,6 +1,6 @@
 # SecOps Agents — Usage Guide
 
-**Status:** Conditionally ready (manual testing complete; 9 unit tests pass in CI).
+**Status:** Working prototype — tested, with UI mockups and passing user tests; not yet production-hardened.
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Local AI security assistant for activists and journalists: chat-based audit, log
 ## Run
 
 ```bash
-cd OTF_SecOps_agents
+cd secops-agent
 ./run.sh
 ```
 

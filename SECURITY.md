@@ -8,7 +8,7 @@
 
 ## Reporting a vulnerability
 
-If you discover a security issue in **OTF SecOps Agents**, please report it responsibly:
+If you discover a security issue in **SecOps Agent**, please report it responsibly:
 
 1. **Do not** open a public GitHub issue for exploitable vulnerabilities.
 2. Email: **TODO: security@your-project.org** (replace before public launch).

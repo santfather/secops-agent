@@ -8,6 +8,7 @@ from pathlib import Path
 import httpx
 
 from secops.core.config import OLLAMA_BASE_URL, OLLAMA_MODEL, OLLAMA_TIMEOUT
+from secops.llm.llm_safety import AdvisoryResult, wrap_advisory
 
 _COMMON = Path(__file__).resolve().parents[4] / "shared" / "otf_common" / "src"
 if str(_COMMON) not in sys.path:
@@ -65,6 +66,26 @@ async def generate(system: str, user: str, *, structured: bool = False) -> tuple
         pass
     text = _fallback(user)
     return (_structured_fallback(text) if structured else text), "rules"
+
+
+async def generate_advisory(
+    system: str,
+    user: str,
+    *,
+    structured: bool = False,
+    include_forensics_caution: bool = False,
+) -> AdvisoryResult:
+    """Route model or rule-based output through the shared advisory safeguard layer."""
+    raw, provider = await generate(system, user, structured=structured)
+    if structured and isinstance(raw, dict):
+        text = str(raw.get("verdict", ""))
+    else:
+        text = str(raw)
+    return wrap_advisory(
+        text,
+        provider=provider,
+        include_forensics_caution=include_forensics_caution,
+    )
 
 
 def _parse_structured(content: str) -> dict:
@@ -137,7 +158,7 @@ def _fallback(user: str) -> str:
         if any(word in lower for word in keywords):
             return answer + " Все ответы формируются локально."
     return (
-        "Локальный SecOps-помощник OTF. Я могу помочь с: шифрованием диска, мессенджерами (Signal), "
+        "Локальный SecOps-помощник. Я могу помочь с: шифрованием диска, мессенджерами (Signal), "
         "VPN/Tor, анализом логов (вкладка справа), проверкой на spyware (MVT), паролями и 2FA. "
         "Задайте конкретный вопрос — например «как включить FileVault» или «как проверить лог». "
         "Все ответы формируются локально."

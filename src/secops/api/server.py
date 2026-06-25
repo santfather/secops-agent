@@ -17,7 +17,7 @@ from secops.api.schemas import (
 )
 from secops.chat.advisor import chat
 from secops.core.privacy import LOCAL_ONLY_DISCLAIMER, MVT_DISCLAIMER, panic_wipe
-from secops.llm.engine import generate, ollama_available
+from secops.llm.engine import generate_advisory, ollama_available
 from secops.llm.prompts import log_analysis_prompt
 from secops.parsers.base import parse_text_lines
 from secops.parsers.linux import capture_journal
@@ -34,7 +34,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 PROTOTYPE_DIR = PROJECT_ROOT / "prototype"
 SHARED_DIR = PROJECT_ROOT.parent / "shared"
 
-app = FastAPI(title="OTF SecOps Agent", version="0.1.0")
+app = FastAPI(title="SecOps Agent", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -59,6 +59,9 @@ async def api_chat(req: ChatRequest):
     return ChatResponse(
         reply=result["reply"],
         provider=result["provider"],
+        confidence=result["confidence"],
+        ai_generated=result["ai_generated"],
+        caution=result["caution"],
         level=result["level"],
         disclaimer=result["disclaimer"],
     )
@@ -101,9 +104,10 @@ async def analyze_logs(req: LogAnalyzeRequest):
         parsed = parse_text_lines(req.text or "", platform="generic")
 
     report = scan_logs(parsed)
-    summary, provider = await generate(
+    advisory = await generate_advisory(
         log_analysis_prompt(req.level, report.verdict, report.factors),
         "Сформируй итоговый отчёт для пользователя.",
+        include_forensics_caution=True,
     )
 
     preview_lines = [e.raw for e in parsed.entries[:15]]
@@ -123,10 +127,13 @@ async def analyze_logs(req: LogAnalyzeRequest):
             for a in report.anomalies
         ],
         verdict=report.verdict,
-        summary=summary,
+        summary=advisory.text,
         recommendations=report.recommendations,
-        provider=provider,
-        disclaimer=f"{LOCAL_ONLY_DISCLAIMER} {MVT_DISCLAIMER}",
+        provider=advisory.provider,
+        confidence=advisory.confidence,
+        ai_generated=advisory.ai_generated,
+        caution=advisory.caution,
+        disclaimer=f"{LOCAL_ONLY_DISCLAIMER} {MVT_DISCLAIMER} {advisory.caution}",
         log_preview="\n".join(preview_lines),
         platform=parsed.platform,
     )

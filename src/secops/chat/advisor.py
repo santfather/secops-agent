@@ -6,7 +6,7 @@ from typing import Literal
 
 from secops.core.config import PLAYBOOKS_DIR
 from secops.core.privacy import LOCAL_ONLY_DISCLAIMER
-from secops.llm.engine import generate
+from secops.llm.engine import generate_advisory
 from secops.llm.prompts import UserLevel, chat_system_prompt
 
 UserLevelType = Literal["beginner", "journalist", "technical"]
@@ -23,12 +23,19 @@ def load_playbook(level: UserLevelType) -> dict:
 
 async def chat(message: str, level: UserLevelType = "beginner") -> dict:
     system = chat_system_prompt(level)
-    reply, provider = await generate(system, message)
+    advisory = await generate_advisory(
+        system,
+        message,
+        include_forensics_caution=True,
+    )
     playbook = load_playbook(level)
     return {
-        "reply": reply,
-        "provider": provider,
+        "reply": advisory.text,
+        "provider": advisory.provider,
+        "confidence": advisory.confidence,
+        "ai_generated": advisory.ai_generated,
+        "caution": advisory.caution,
         "level": level,
         "playbook": playbook,
-        "disclaimer": LOCAL_ONLY_DISCLAIMER,
+        "disclaimer": f"{LOCAL_ONLY_DISCLAIMER} {advisory.caution}",
     }

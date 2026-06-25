@@ -20,6 +20,9 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     provider: str
+    confidence: str
+    ai_generated: bool
+    caution: str
     level: str
     disclaimer: str
 
@@ -48,6 +51,9 @@ class LogAnalyzeResponse(BaseModel):
     summary: str
     recommendations: list[str]
     provider: str
+    confidence: str
+    ai_generated: bool
+    caution: str
     disclaimer: str
     log_preview: str
     platform: str

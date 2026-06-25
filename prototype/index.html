@@ -4,17 +4,345 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OTF SecOps Agent</title>
-  <link rel="icon" href="/shared/favicons/secops.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/shared/ui-base.css">
-  <link rel="stylesheet" href="/shared/themes/terminal-noir.css">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d1117;
+      --bg-elevated: #161b22;
+      --bg-card: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-dim: #1a3a6b;
+      --success: #00ff41;
+      --warning: #fbbf24;
+      --danger: #ff4444;
+      --info: #58a6ff;
+      --success-bg: rgba(0, 255, 65, 0.12);
+      --warning-bg: rgba(251, 191, 36, 0.12);
+      --danger-bg: rgba(255, 68, 68, 0.12);
+      --info-bg: rgba(88, 166, 255, 0.12);
+      --banner-bg: rgba(0, 255, 65, 0.06);
+      --banner-border: rgba(0, 255, 65, 0.25);
+      --banner-text: var(--success);
+      --radius: 6px;
+      --font: "Work Sans", system-ui, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, monospace;
+      --card-shadow: 0 0 0 1px rgba(88, 166, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+      --btn-glow: 0 0 8px rgba(88, 166, 255, 0.25);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 2px,
+        rgba(0, 0, 0, 0.08) 2px, rgba(0, 0, 0, 0.08) 4px
+      );
+      opacity: 0.35;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elevated);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .app-header-left { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .app-header h1 { font-size: 1.1rem; font-weight: 600; letter-spacing: 0.02em; }
+    .header-badges { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-family: var(--mono);
+    }
+
+    .privacy-banner {
+      background: var(--banner-bg);
+      border: 1px solid var(--banner-border);
+      border-radius: var(--radius);
+      padding: 0.6rem 1rem;
+      font-size: 0.8rem;
+      color: var(--banner-text);
+      margin: 0.75rem 1.5rem 0;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: calc(100vh - 57px);
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--border);
+      padding: 1rem;
+      background: var(--bg-elevated);
+    }
+
+    .sidebar nav a {
+      display: block;
+      padding: 0.6rem 0.75rem;
+      border-radius: var(--radius);
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+      font-size: 0.9rem;
+      text-decoration: none;
+    }
+
+    .sidebar nav a:hover,
+    .sidebar nav a.active {
+      background: var(--bg-card);
+      color: var(--text);
+    }
+
+    .main { padding: 1.5rem; overflow: auto; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid rgba(88, 166, 255, 0.18);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      box-shadow: var(--card-shadow);
+    }
+
+    .card h2, .card h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--success);
+      text-shadow: 0 0 12px rgba(0, 255, 65, 0.35);
+    }
+
+    .stat-label { font-size: 0.8rem; color: var(--text-muted); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.5rem 1rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      box-shadow: var(--btn-glow);
+    }
+
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-danger {
+      border-color: rgba(255, 68, 68, 0.5);
+      color: var(--danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      border-color: var(--danger);
+      box-shadow: 0 0 8px rgba(255, 68, 68, 0.25);
+    }
+
+    .input, textarea, select {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    textarea { min-height: 200px; resize: vertical; font-family: var(--mono); font-size: 0.75rem; }
+
+    .tag {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      font-family: var(--mono);
+    }
+
+    .tag-success { background: var(--success-bg); color: var(--success); }
+    .tag-warning { background: var(--warning-bg); color: var(--warning); }
+    .tag-danger { background: var(--danger-bg); color: var(--danger); text-shadow: 0 0 6px rgba(255, 68, 68, 0.4); }
+    .tag-info { background: var(--info-bg); color: var(--info); }
+
+    .progress-wrap { margin-top: 0.75rem; display: none; }
+    .progress-wrap.active { display: block; }
+    .progress-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem; }
+    .progress-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-bar span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+      border-radius: 3px;
+      transition: width 0.35s ease;
+    }
+    .progress-bar.indeterminate span {
+      width: 35%;
+      animation: progress-slide 1.2s ease-in-out infinite;
+    }
+
+    @keyframes progress-slide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(320%); }
+    }
+
+    .chat-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      max-height: 400px;
+      overflow-y: auto;
+      margin-bottom: 1rem;
+    }
+
+    .chat-bubble {
+      max-width: 85%;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+    }
+
+    .chat-bubble.user {
+      align-self: flex-end;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent);
+    }
+
+    .chat-bubble.agent {
+      align-self: flex-start;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .chat-bubble.thinking {
+      align-self: flex-start;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      color: var(--text-muted);
+    }
+
+    .chat-status {
+      display: inline-block;
+      margin-right: 0.35rem;
+      font-size: 1rem;
+      vertical-align: middle;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      vertical-align: middle;
+      margin-right: 0.4rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .chat-input-row { display: flex; gap: 0.5rem; }
+    .chat-input-row input { flex: 1; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+
+    th, td {
+      text-align: left;
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-family: var(--mono);
+    }
+
+    .muted { color: var(--text-muted); font-size: 0.85rem; }
+  </style>
 </head>
-<body class="otf-theme theme-terminal-noir">
+<body>
   <header class="app-header">
-    <h1>OTF SecOps Agent</h1>
-    <span class="badge" id="apiBadge">v0.1</span>
+    <div class="app-header-left">
+      <h1>🛡️ OTF SecOps Agent</h1>
+      <div class="header-badges">
+        <span class="badge" id="apiBadge">v0.1</span>
+        <span class="tag tag-warning" id="ollamaStatus">Ollama: checking…</span>
+      </div>
+    </div>
   </header>
-  <div class="privacy-banner" id="privacyBanner">🔒 Local-first — data never leaves your device</div>
+  <div class="privacy-banner">🔒 Local-first — data never leaves your device</div>
   <div class="layout">
     <aside class="sidebar">
       <nav>
@@ -30,62 +358,67 @@
         </select>
       </div>
       <div class="card" style="margin-top:1rem">
-        <h3>LLM</h3>
-        <div id="ollamaStatus" class="tag tag-warning">checking…</div>
+        <button class="btn btn-danger" id="resetSession" style="width:100%">🔄 New session</button>
+        <p class="muted" style="margin-top:0.5rem">Clears chat, log, and analysis results.</p>
       </div>
     </aside>
     <main class="main">
       <section id="panel-dashboard" class="panel active">
-      <div class="grid-3" style="margin-bottom:1rem">
-        <div class="card">
-          <div class="stat-label">Threat Score</div>
-          <div class="stat-value" id="threatScore">—</div>
-          <span class="tag tag-info" id="threatLevel">—</span>
-        </div>
-        <div class="card">
-          <div class="stat-label">IOC matches</div>
-          <div class="stat-value" id="iocCount">—</div>
-        </div>
-        <div class="card">
-          <div class="stat-label">Anomalies</div>
-          <div class="stat-value" id="anomalyCount">—</div>
-        </div>
-      </div>
-      <div class="grid-2">
-        <div class="card">
-          <h2>Chat audit</h2>
-          <div class="chat-messages" id="chatMessages">
-            <div class="chat-bubble agent">Hi! Local SecOps assistant. Ask about encryption, Signal, VPN, or log analysis.</div>
+        <div class="grid-3" style="margin-bottom:1rem">
+          <div class="card">
+            <div class="stat-label">Threat Score</div>
+            <div class="stat-value" id="threatScore">—</div>
+            <span class="tag tag-info" id="threatLevel">—</span>
           </div>
-          <div class="chat-input-row">
-            <input type="text" id="chatInput" placeholder="How do I encrypt my disk?">
-            <button class="btn btn-primary" id="sendChat">Send</button>
+          <div class="card">
+            <div class="stat-label">IOC matches</div>
+            <div class="stat-value" id="iocCount">—</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Anomalies</div>
+            <div class="stat-value" id="anomalyCount">—</div>
           </div>
         </div>
-        <div class="card">
-          <h2>System log</h2>
-          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem">
-            Analyze logs for IOCs and anomalies. **Sample** loads a demo log; **System log** fetches a local unified log;
-            **Analyze** produces threat score, IOC count, and the anomaly table below.
-          </p>
-          <textarea id="logText" class="input" style="min-height:200px;font-family:var(--mono);font-size:0.75rem"></textarea>
-          <div style="display:flex;gap:0.5rem;margin-top:0.75rem;flex-wrap:wrap">
-            <button class="btn" id="loadSample">Sample</button>
-            <button class="btn" id="loadSystem">System log</button>
-            <button class="btn btn-primary" id="analyzeLogs">Analyze</button>
+        <div class="grid-2">
+          <div class="card">
+            <h2>Chat audit</h2>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input-row">
+              <input type="text" id="chatInput" placeholder="How do I encrypt my disk?">
+              <button class="btn btn-primary" id="sendChat">Send</button>
+            </div>
           </div>
-          <div id="summary" style="margin-top:1rem;font-size:0.9rem;color:var(--text-muted)"></div>
+          <div class="card">
+            <h2>System log</h2>
+            <p class="muted" style="margin-bottom:0.75rem">
+              Paste a log or load a sample / system log, then analyze for IOCs and anomalies.
+            </p>
+            <textarea id="logText" placeholder="Paste system log here…"></textarea>
+            <div class="progress-wrap" id="analyzeProgress">
+              <div class="progress-label" id="progressLabel">
+                <span class="spinner"></span> Analyzing log… (10–30 s with Ollama)
+              </div>
+              <div class="progress-bar indeterminate" id="progressBar"><span></span></div>
+            </div>
+            <div style="display:flex;gap:0.5rem;margin-top:0.75rem;flex-wrap:wrap">
+              <button class="btn" id="loadSample">Sample</button>
+              <button class="btn" id="loadSystem">System log</button>
+              <button class="btn btn-primary" id="analyzeLogs">Analyze</button>
+            </div>
+            <div id="summary" class="muted" style="margin-top:1rem"></div>
+          </div>
         </div>
-      </div>
-      <div class="card" style="margin-top:1rem">
-        <h2>Anomalies</h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>#</th><th>Severity</th><th>Description</th><th>Evidence</th></tr></thead>
-            <tbody id="anomalyTable"><tr><td colspan="4" style="color:var(--text-muted)">Run analysis to see results</td></tr></tbody>
-          </table>
+        <div class="card" style="margin-top:1rem">
+          <h2>Anomalies</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Severity</th><th>Description</th><th>Evidence</th></tr></thead>
+              <tbody id="anomalyTable">
+                <tr><td colspan="4" class="muted">Run analysis to see results</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
       </section>
 
       <section id="panel-help" class="panel" style="display:none">
@@ -93,14 +426,15 @@
           <h2>OTF SecOps Agent — overview</h2>
           <p>Local AI security assistant for activists and journalists.
           Chat audit answers questions about encryption, messengers, VPN, and spyware.
-          The **System log** panel analyzes logs for threats — without sending data to the cloud.</p>
+          The <strong>System log</strong> panel analyzes logs for threats — without sending data to the cloud.</p>
           <h3 style="margin-top:1.25rem">How to use</h3>
-          <ol style="line-height:1.7;font-size:0.95rem">
+          <ol style="line-height:1.7;font-size:0.95rem;padding-left:1.25rem">
             <li><strong>Chat audit</strong> — ask a question (FileVault, Signal, VPN, MVT). Pick user level in the sidebar.</li>
-            <li><strong>System log</strong> — paste a log or click **System log**, then **Analyze**.</li>
-            <li>Review **Threat Score** and the anomaly table for IOCs and severity.</li>
+            <li><strong>System log</strong> — paste a log or click <strong>System log</strong>, then <strong>Analyze</strong>.</li>
+            <li>Review <strong>Threat Score</strong> and the anomaly table for IOCs and severity.</li>
+            <li><strong>New session</strong> — clears chat, log text, and analysis results.</li>
           </ol>
-          <p style="margin-top:1rem;font-size:0.85rem;color:var(--text-muted)">
+          <p class="muted" style="margin-top:1rem">
             Requires Ollama (<code>ollama serve</code>). If you see [rules], Ollama is offline and rule-based replies are used.
           </p>
         </div>
@@ -108,7 +442,84 @@
     </main>
   </div>
   <script>
+    const INITIAL_CHAT = 'Hi! Local SecOps assistant. Ask about encryption, Signal, VPN, or log analysis.';
     const level = () => document.getElementById('userLevel').value;
+
+    const chatButtons = () => [document.getElementById('sendChat'), document.getElementById('chatInput')];
+    const analyzeButtons = () => [
+      document.getElementById('loadSample'),
+      document.getElementById('loadSystem'),
+      document.getElementById('analyzeLogs'),
+    ];
+
+    function riskIcon(severity) {
+      const map = { critical: '🔴', high: '🔴', medium: '🟡', warning: '🟡', low: '🟢', success: '🟢' };
+      return map[severity] || '🟢';
+    }
+
+    function inferChatIcon(text) {
+      const t = (text || '').toLowerCase();
+      if (/critical|urgent|danger|компром|взлом|pegasus|malware|spyware/.test(t)) return '🔴';
+      if (/warning|suspicious|подозр|осторож|medium|risk/.test(t)) return '🟡';
+      return '🟢';
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function appendChatBubble(role, html, icon) {
+      const msgs = document.getElementById('chatMessages');
+      const prefix = role === 'agent' && icon ? `<span class="chat-status">${icon}</span>` : '';
+      msgs.insertAdjacentHTML('beforeend',
+        `<div class="chat-bubble ${role}">${prefix}${html}</div>`);
+      msgs.scrollTop = msgs.scrollHeight;
+      return msgs.lastElementChild;
+    }
+
+    function setBusy(analyzing, chatting) {
+      analyzeButtons().forEach(b => { b.disabled = !!analyzing; });
+      document.getElementById('sendChat').disabled = !!chatting || !!analyzing;
+      document.getElementById('chatInput').disabled = !!chatting || !!analyzing;
+    }
+
+    function showProgress(active) {
+      const wrap = document.getElementById('analyzeProgress');
+      const bar = document.getElementById('progressBar');
+      wrap.classList.toggle('active', active);
+      bar.classList.toggle('indeterminate', active);
+      if (!active) bar.querySelector('span').style.width = '0%';
+    }
+
+    function finishProgress() {
+      const bar = document.getElementById('progressBar');
+      bar.classList.remove('indeterminate');
+      bar.querySelector('span').style.width = '100%';
+      setTimeout(showProgress, 400, false);
+    }
+
+    function resetDashboard() {
+      document.getElementById('chatMessages').innerHTML = '';
+      appendChatBubble('agent', escapeHtml(INITIAL_CHAT), '🟢');
+      document.getElementById('chatInput').value = '';
+      document.getElementById('logText').value = '';
+      document.getElementById('logText').placeholder = 'Paste system log here…';
+      document.getElementById('threatScore').textContent = '—';
+      document.getElementById('iocCount').textContent = '—';
+      document.getElementById('anomalyCount').textContent = '—';
+      const lvl = document.getElementById('threatLevel');
+      lvl.textContent = '—';
+      lvl.className = 'tag tag-info';
+      document.getElementById('summary').innerHTML = '';
+      document.getElementById('anomalyTable').innerHTML =
+        '<tr><td colspan="4" class="muted">Run analysis to see results</td></tr>';
+      showProgress(false);
+      setBusy(false, false);
+    }
 
     async function checkHealth() {
       try {
@@ -117,9 +528,11 @@
         const el = document.getElementById('ollamaStatus');
         el.textContent = d.ollama ? 'Ollama: online' : 'Ollama: offline (rules)';
         el.className = 'tag ' + (d.ollama ? 'tag-success' : 'tag-warning');
-        document.getElementById('apiBadge').textContent = 'API · ' + d.platform;
+        document.getElementById('apiBadge').textContent = 'API · ' + (d.platform || 'ok');
       } catch {
-        document.getElementById('ollamaStatus').textContent = 'API offline';
+        const el = document.getElementById('ollamaStatus');
+        el.textContent = 'API offline';
+        el.className = 'tag tag-danger';
       }
     }
 
@@ -127,9 +540,11 @@
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
       if (!text) return;
-      const msgs = document.getElementById('chatMessages');
-      msgs.innerHTML += `<div class="chat-bubble user">${text}</div>`;
+      appendChatBubble('user', escapeHtml(text));
       input.value = '';
+      setBusy(false, true);
+      const thinking = appendChatBubble('thinking',
+        '<span class="spinner"></span> Analyzing… (10–30 s)', null);
       try {
         const r = await fetch('/api/chat', {
           method: 'POST',
@@ -137,14 +552,23 @@
           body: JSON.stringify({ message: text, level: level() })
         });
         const d = await r.json();
-        msgs.innerHTML += `<div class="chat-bubble agent">${d.reply}<br><small style="color:var(--text-muted)">[${d.provider}]</small></div>`;
-      } catch (e) {
-        msgs.innerHTML += `<div class="chat-bubble agent">API error. Start ./run.sh</div>`;
+        thinking.remove();
+        const icon = inferChatIcon(d.reply);
+        appendChatBubble('agent',
+          `${escapeHtml(d.reply)}<br><small class="muted">[${escapeHtml(d.provider)}]</small>`, icon);
+      } catch {
+        thinking.remove();
+        appendChatBubble('agent', 'API error. Start <code>./run.sh</code>', '🔴');
+      } finally {
+        setBusy(false, false);
       }
-      msgs.scrollTop = msgs.scrollHeight;
     };
 
-    document.getElementById('chatInput').onkeydown = e => { if (e.key === 'Enter') document.getElementById('sendChat').click(); };
+    document.getElementById('chatInput').onkeydown = e => {
+      if (e.key === 'Enter' && !document.getElementById('sendChat').disabled) {
+        document.getElementById('sendChat').click();
+      }
+    };
 
     async function loadSample() {
       const r = await fetch('/api/logs/sample');
@@ -153,46 +577,81 @@
     }
 
     document.getElementById('loadSample').onclick = loadSample;
+
     document.getElementById('loadSystem').onclick = async () => {
       document.getElementById('logText').placeholder = 'Loading system log…';
       await analyze('system');
     };
 
     async function analyze(source = 'text') {
-      const text = document.getElementById('logText').value;
-      const body = source === 'text' ? { text, source: 'text', level: level() } : { source, level: level() };
-      const r = await fetch('/api/logs/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      const d = await r.json();
-      document.getElementById('threatScore').textContent = d.threat_score;
-      document.getElementById('iocCount').textContent = d.ioc_matches;
-      document.getElementById('anomalyCount').textContent = d.anomaly_count;
-      const lvl = document.getElementById('threatLevel');
-      lvl.textContent = d.level;
-      lvl.className = 'tag tag-' + (d.level === 'low' ? 'success' : d.level === 'medium' ? 'warning' : 'danger');
-      document.getElementById('summary').innerHTML = `<strong>${d.verdict}</strong><br>${d.summary}<br><small>${d.disclaimer}</small>`;
-      if (d.log_preview && source !== 'text') document.getElementById('logText').value = d.log_preview;
-      const tbody = document.getElementById('anomalyTable');
-      tbody.innerHTML = d.anomalies.length ? d.anomalies.map(a =>
-        `<tr><td>${a.line_number}</td><td><span class="tag tag-${a.severity === 'high' ? 'danger' : 'warning'}">${a.severity}</span></td><td>${a.description}</td><td style="font-family:var(--mono);font-size:0.7rem">${a.evidence}</td></tr>`
-      ).join('') : '<tr><td colspan="4">No anomalies found</td></tr>';
+      setBusy(true, false);
+      showProgress(true);
+      document.getElementById('progressLabel').innerHTML =
+        '<span class="spinner"></span> Analyzing log… (10–30 s with Ollama)';
+      try {
+        const text = document.getElementById('logText').value;
+        const body = source === 'text'
+          ? { text, source: 'text', level: level() }
+          : { source, level: level() };
+        const r = await fetch('/api/logs/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const d = await r.json();
+        document.getElementById('threatScore').textContent = d.threat_score;
+        document.getElementById('iocCount').textContent = d.ioc_matches;
+        document.getElementById('anomalyCount').textContent = d.anomaly_count;
+        const lvl = document.getElementById('threatLevel');
+        lvl.textContent = `${riskIcon(d.level)} ${d.level}`;
+        lvl.className = 'tag tag-' + (
+          d.level === 'low' ? 'success' : d.level === 'medium' ? 'warning' : 'danger'
+        );
+        document.getElementById('summary').innerHTML =
+          `<strong>${escapeHtml(d.verdict)}</strong><br>${escapeHtml(d.summary)}<br><small class="muted">${escapeHtml(d.disclaimer)}</small>`;
+        if (d.log_preview && source !== 'text') {
+          document.getElementById('logText').value = d.log_preview;
+        }
+        document.getElementById('logText').placeholder = 'Paste system log here…';
+        const tbody = document.getElementById('anomalyTable');
+        tbody.innerHTML = d.anomalies.length
+          ? d.anomalies.map(a => {
+              const sev = a.severity === 'high' ? 'danger' : 'warning';
+              return `<tr>
+                <td>${a.line_number}</td>
+                <td><span class="tag tag-${sev}">${riskIcon(a.severity)} ${escapeHtml(a.severity)}</span></td>
+                <td>${escapeHtml(a.description)}</td>
+                <td style="font-family:var(--mono);font-size:0.7rem">${escapeHtml(a.evidence)}</td>
+              </tr>`;
+            }).join('')
+          : '<tr><td colspan="4" class="muted">No anomalies found</td></tr>';
+        finishProgress();
+      } catch {
+        document.getElementById('summary').innerHTML =
+          '<span class="tag tag-danger">Analysis failed — is the API running?</span>';
+        showProgress(false);
+      } finally {
+        setBusy(false, false);
+      }
     }
 
     document.getElementById('analyzeLogs').onclick = () => analyze('text');
+    document.getElementById('resetSession').onclick = resetDashboard;
+
     document.querySelectorAll('.sidebar nav a').forEach(link => {
       link.onclick = (e) => {
         e.preventDefault();
         document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
         link.classList.add('active');
-        document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
+        document.querySelectorAll('.panel').forEach(p => { p.style.display = 'none'; });
         document.getElementById(`panel-${link.dataset.panel}`).style.display = 'block';
       };
     });
+
+    resetDashboard();
     checkHealth();
     loadSample();
+    setInterval(checkHealth, 30000);
   </script>
 </body>
 </html>

@@ -10,10 +10,19 @@ import httpx
 from secops.core.config import OLLAMA_BASE_URL, OLLAMA_MODEL, OLLAMA_TIMEOUT
 from secops.llm.llm_safety import AdvisoryResult, wrap_advisory
 
-_COMMON = Path(__file__).resolve().parents[4] / "shared" / "otf_common" / "src"
-if str(_COMMON) not in sys.path:
-    sys.path.insert(0, str(_COMMON))
-from otf_common.ollama_models import resolve_ollama_model  # noqa: E402
+try:
+    _COMMON = Path(__file__).resolve().parents[4] / "shared" / "otf_common" / "src"
+    if _COMMON.is_dir() and str(_COMMON) not in sys.path:
+        sys.path.insert(0, str(_COMMON))
+    from otf_common.ollama_models import resolve_ollama_model
+except ImportError:
+
+    def resolve_ollama_model(  # type: ignore[misc]
+        _base_url: str,
+        preferred: str,
+        _fallbacks: list[str] | None = None,
+    ) -> tuple[str, list[str]]:
+        return preferred, []
 
 _STRUCTURED_SUFFIX = (
     "\n\nОтветь ТОЛЬКО валидным JSON без markdown:\n"
